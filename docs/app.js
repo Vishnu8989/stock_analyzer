@@ -746,7 +746,6 @@
       // use embedded fallback
     }
     populateModelOptions(els.providerSelect.value);
-  loadProviderModels();
   }
 
   function populateModelOptions(provider) {
@@ -767,7 +766,6 @@
 
   els.providerSelect.addEventListener("change", () => {
     populateModelOptions(els.providerSelect.value);
-  loadProviderModels();
   });
 
   els.modelSelect.addEventListener("change", () => {
