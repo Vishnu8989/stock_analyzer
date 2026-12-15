@@ -729,12 +729,25 @@
     }
   }
 
-  const PROVIDER_MODELS = {
+  let PROVIDER_MODELS = {
     gemini: ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-pro", "gemma-4-26b-a4b-it"],
     openai: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "o4-mini"],
     anthropic: ["claude-3-5-haiku-latest", "claude-3-7-sonnet-latest", "claude-sonnet-4-0"],
     groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"],
   };
+
+  async function loadProviderModels() {
+    try {
+      const res = await fetch("./data/ai_models.json");
+      if (res.ok) {
+        PROVIDER_MODELS = await res.json();
+      }
+    } catch (_) {
+      // use embedded fallback
+    }
+    populateModelOptions(els.providerSelect.value);
+  loadProviderModels();
+  }
 
   function populateModelOptions(provider) {
     const models = PROVIDER_MODELS[provider] || [];
@@ -754,6 +767,7 @@
 
   els.providerSelect.addEventListener("change", () => {
     populateModelOptions(els.providerSelect.value);
+  loadProviderModels();
   });
 
   els.modelSelect.addEventListener("change", () => {
@@ -780,6 +794,7 @@
   });
 
   populateModelOptions(els.providerSelect.value);
+  loadProviderModels();
 
   els.chatSettingsBtn.addEventListener("click", () => {
     const showingConfig = !els.chatConfigPanel.classList.contains("hidden");
