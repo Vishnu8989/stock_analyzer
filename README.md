@@ -2,6 +2,8 @@
 
 A live **NSE (National Stock Exchange of India)** stock triage, KPI, and AI research dashboard built with **FastAPI**, **yfinance**, and a **filterable in-memory NSE equity dropdown** (2,650+ NSE stocks, zero local CSV or browser `localStorage` required).
 
+![NSE Pulse Dashboard Demo](assets/dashboard_demo.png)
+
 ## Features
 - **Instant Filterable NSE Dropdown**: Loads the official NSE equity universe (`EQUITY_L.csv`) into memory on startup and filters by symbol or company name in real time.
 - **4-Pillar Stock Triage Engine (0–100 Score)**:
