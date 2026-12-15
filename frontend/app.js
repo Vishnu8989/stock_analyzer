@@ -12,6 +12,7 @@
 
   const els = {
     universeCount: document.getElementById("universeCount"),
+    themeToggle: document.getElementById("themeToggle"),
     comboboxWrap: document.getElementById("comboboxWrap"),
     stockSearch: document.getElementById("stockSearch"),
     dropdownToggle: document.getElementById("dropdownToggle"),
@@ -759,6 +760,12 @@
 
   els.chatCloseBtn.addEventListener("click", () => {
     els.aiSidebar.classList.add("hidden");
+  });
+
+  els.themeToggle.addEventListener("click", () => {
+    const isLight = document.documentElement.dataset.theme === "light";
+    document.documentElement.dataset.theme = isLight ? "dark" : "light";
+    els.themeToggle.textContent = isLight ? "☀ Light" : "🌙 Dark";
   });
 
   // Boot

@@ -17,6 +17,7 @@
 
   const els = {
     universeCount: document.getElementById("universeCount"),
+    themeToggle: document.getElementById("themeToggle"),
     workspaceLayout: document.getElementById("workspaceLayout"),
     aiSidebar: document.getElementById("aiSidebar"),
     chatFab: document.getElementById("chatFab"),
@@ -25,6 +26,8 @@
     chatConfigPanel: document.getElementById("chatConfigPanel"),
     chatActivePanel: document.getElementById("chatActivePanel"),
     providerSelect: document.getElementById("providerSelect"),
+    modelSelect: document.getElementById("modelSelect"),
+    customModelLabel: document.getElementById("customModelLabel"),
     modelInput: document.getElementById("modelInput"),
     comboboxWrap: document.getElementById("comboboxWrap"),
     stockSearch: document.getElementById("stockSearch"),
@@ -549,6 +552,10 @@
 
   function renderChart(points, symbol) {
     if (state.chartInstance) state.chartInstance.destroy();
+    const isLight = document.documentElement.dataset.theme === "light";
+    const tickColor = isLight ? "#475569" : "#8b9bb4";
+    const gridColor = isLight ? "rgba(148, 163, 184, 0.35)" : "rgba(36, 48, 71, 0.4)";
+    const legendColor = isLight ? "#1e293b" : "#cbd5e1";
     state.chartInstance = new Chart(els.priceChart.getContext("2d"), {
       type: "line",
       data: {
@@ -563,10 +570,10 @@
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: "index", intersect: false },
-        plugins: { legend: { labels: { color: "#cbd5e1", usePointStyle: true } } },
+        plugins: { legend: { labels: { color: legendColor, usePointStyle: true } } },
         scales: {
-          x: { ticks: { color: "#8b9bb4", maxTicksLimit: 8 }, grid: { color: "rgba(36, 48, 71, 0.4)" } },
-          y: { ticks: { color: "#8b9bb4", callback: (val) => `₹${val}` }, grid: { color: "rgba(36, 48, 71, 0.4)" } },
+          x: { ticks: { color: tickColor, maxTicksLimit: 8 }, grid: { color: gridColor } },
+          y: { ticks: { color: tickColor, callback: (val) => `₹${val}` }, grid: { color: gridColor } },
         },
       },
     });
@@ -669,6 +676,26 @@
         const body = await res.json();
         if (!res.ok) throw new Error(body?.error?.message || `HTTP ${res.status}`);
         answer = (body?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").trim();
+      } else if (state.provider === "anthropic") {
+        const res = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "x-api-key": state.apiKey,
+            "anthropic-version": "2023-06-01",
+            "anthropic-dangerous-direct-browser-access": "true",
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: state.model,
+            system: sysPrompt,
+            messages: [{ role: "user", content: text }],
+            max_tokens: 500,
+            temperature: 0.3,
+          }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.error?.message || `HTTP ${res.status}`);
+        answer = (body?.content || []).filter((b) => b.type === "text").map((b) => b.text || "").join(" ").trim();
       } else {
         const baseUrl = state.provider === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
         const res = await fetch(`${baseUrl}/chat/completions`, {
@@ -702,25 +729,48 @@
     }
   }
 
-  const DEFAULT_MODELS = {
-    gemini: "gemini-flash-lite-latest",
-    openai: "gpt-4o-mini",
-    groq: "llama-3.3-70b-versatile",
+  const PROVIDER_MODELS = {
+    gemini: ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-2.5-pro", "gemma-4-26b-a4b-it"],
+    openai: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini", "o4-mini"],
+    anthropic: ["claude-3-5-haiku-latest", "claude-3-7-sonnet-latest", "claude-sonnet-4-0"],
+    groq: ["llama-3.3-70b-versatile", "llama-3.1-8b-instant", "mixtral-8x7b-32768"],
   };
 
+  function populateModelOptions(provider) {
+    const models = PROVIDER_MODELS[provider] || [];
+    els.modelSelect.innerHTML = "";
+    models.forEach((m) => {
+      const opt = document.createElement("option");
+      opt.value = m;
+      opt.textContent = m;
+      els.modelSelect.appendChild(opt);
+    });
+    const customOpt = document.createElement("option");
+    customOpt.value = "__custom__";
+    customOpt.textContent = "Custom model...";
+    els.modelSelect.appendChild(customOpt);
+    els.customModelLabel.classList.add("hidden");
+  }
+
   els.providerSelect.addEventListener("change", () => {
-    els.modelInput.value = DEFAULT_MODELS[els.providerSelect.value] || "";
+    populateModelOptions(els.providerSelect.value);
+  });
+
+  els.modelSelect.addEventListener("change", () => {
+    const isCustom = els.modelSelect.value === "__custom__";
+    els.customModelLabel.classList.toggle("hidden", !isCustom);
+    if (isCustom) els.modelInput.focus();
   });
 
   els.saveKeyBtn.addEventListener("click", () => {
     const k = els.apiKeyInput.value.trim();
-    const m = els.modelInput.value.trim();
+    const chosen = els.modelSelect.value === "__custom__" ? els.modelInput.value.trim() : els.modelSelect.value;
     if (!k) {
       els.apiKeyInput.focus();
       return;
     }
     state.provider = els.providerSelect.value;
-    state.model = m || DEFAULT_MODELS[state.provider];
+    state.model = chosen || (PROVIDER_MODELS[state.provider] || [])[0];
     state.apiKey = k;
     els.chatQuotaBadge.textContent = `${state.provider}`;
     els.apiKeyInput.value = "";
@@ -728,6 +778,8 @@
     els.chatActivePanel.classList.remove("hidden");
     renderChatMessages(state.selectedSymbol);
   });
+
+  populateModelOptions(els.providerSelect.value);
 
   els.chatSettingsBtn.addEventListener("click", () => {
     const showingConfig = !els.chatConfigPanel.classList.contains("hidden");
@@ -746,6 +798,15 @@
 
   els.chatCloseBtn.addEventListener("click", () => {
     els.aiSidebar.classList.add("hidden");
+  });
+
+  els.themeToggle.addEventListener("click", () => {
+    const isLight = document.documentElement.dataset.theme === "light";
+    document.documentElement.dataset.theme = isLight ? "dark" : "light";
+    els.themeToggle.textContent = isLight ? "☀ Light" : "🌙 Dark";
+    if (state.currentBundle) {
+      renderChart(state.currentBundle.chart, state.currentBundle.symbol);
+    }
   });
 
   els.stockSearch.addEventListener("focus", () => { filterDropdown(els.stockSearch.value.includes("—") ? "" : els.stockSearch.value); openDropdown(); });

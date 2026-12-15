@@ -17,6 +17,74 @@
   --radius: 14px;
 }
 
+:root[data-theme="light"] {
+  --bg: #f1f5f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafc;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #2563eb;
+  --bullish: #059669;
+  --bullish-bg: rgba(5, 150, 105, 0.12);
+  --neutral: #2563eb;
+  --neutral-bg: rgba(37, 99, 235, 0.1);
+  --caution: #d97706;
+  --caution-bg: rgba(217, 119, 6, 0.12);
+  --bearish: #dc2626;
+  --bearish-bg: rgba(220, 38, 38, 0.1);
+}
+
+:root[data-theme="light"] body {
+  background: linear-gradient(180deg, #e2e8f0 0%, var(--bg) 35%);
+}
+
+:root[data-theme="light"] .card {
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .dropdown-list {
+  background: #ffffff;
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.15);
+}
+
+:root[data-theme="light"] .signal-card li,
+:root[data-theme="light"] .msg-bubble {
+  color: #1e293b;
+}
+
+:root[data-theme="light"] .msg-bubble strong {
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .range-track {
+  background: #cbd5e1;
+}
+
+:root[data-theme="light"] .pillar-bar {
+  background: #e2e8f0;
+}
+
+:root[data-theme="light"] .universe-pill {
+  color: #1d4ed8;
+  background: rgba(37, 99, 235, 0.1);
+}
+
+:root[data-theme="light"] .chat-context-pill {
+  color: #1d4ed8;
+}
+
+.theme-toggle-btn {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 * {
   box-sizing: border-box;
   margin: 0;

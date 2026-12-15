@@ -20,7 +20,10 @@
           <p class="subtitle">Live Stock Triage &amp; Fundamental/Technical KPI Terminal</p>
         </div>
       </div>
-      <div class="universe-pill" id="universeCount">Loading NSE universe...</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <button id="themeToggle" class="theme-toggle-btn" type="button">☀ Light</button>
+        <div class="universe-pill" id="universeCount">Loading NSE universe...</div>
+      </div>
     </header>
 
     <section class="selector-panel card">
@@ -216,12 +219,17 @@
             <select id="providerSelect">
               <option value="gemini">Google Gemini</option>
               <option value="openai">OpenAI</option>
+              <option value="anthropic">Anthropic Claude</option>
               <option value="groq">Groq</option>
             </select>
           </label>
           <label class="config-label">
             Model
-            <input id="modelInput" type="text" value="gemini-flash-lite-latest" placeholder="Model name" />
+            <select id="modelSelect"></select>
+          </label>
+          <label id="customModelLabel" class="config-label hidden">
+            Custom Model ID
+            <input id="modelInput" type="text" placeholder="Enter custom model ID..." />
           </label>
           <label class="config-label">
             API Key
