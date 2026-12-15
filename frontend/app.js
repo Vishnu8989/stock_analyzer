@@ -189,6 +189,7 @@
     // Update AI Sidebar Context
     els.chatStockContext.textContent = `Context: ${data.symbol} · ${fmtInr(price.current)} · ${triage.overallScore}/100 (${triage.verdict})`;
     renderChatMessages(data.symbol);
+    loadChatHistory(data.symbol);
 
     // Hero
     els.heroSymbol.textContent = data.symbol;
@@ -514,6 +515,34 @@
       const res = await fetch("/api/chat/quota");
       if (res.ok) {
         updateQuotaUI(await res.json());
+      }
+    } catch (_) {
+      // ignore
+    }
+  }
+
+  async function loadChatHistory(symbol) {
+    if (state.loadedHistorySymbols && state.loadedHistorySymbols.has(symbol)) {
+      return;
+    }
+    state.loadedHistorySymbols = state.loadedHistorySymbols || new Set();
+    try {
+      const res = await fetch(`/api/chat/history?symbol=${encodeURIComponent(symbol)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      state.loadedHistorySymbols.add(symbol);
+      const saved = Array.isArray(data.messages) ? data.messages : [];
+      if (saved.length > 0) {
+        state.chatBySymbol[symbol] = [
+          {
+            role: "assistant",
+            text: `Live data for ${symbol} is loaded. Ask me about its valuation, ROE, margins, debt, RSI, or triage signals.`,
+          },
+          ...saved,
+        ];
+        if (state.selectedSymbol === symbol) {
+          renderChatMessages(symbol);
+        }
       }
     } catch (_) {
       // ignore

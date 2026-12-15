@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from backend.ai_summary import ask_stock_assistant
+from backend.chat_store import append_chat_turn, get_chat_history
 from backend.nse_data import fetch_stock_bundle, get_nse_stocks
 from backend.rate_limit import get_ip_usage, increment_ip_usage, is_ip_allowed
 from backend.triage import evaluate_stock_triage
@@ -110,6 +111,20 @@ def get_chat_quota(request: Request) -> dict[str, object]:
     return {"ip": ip, **get_ip_usage(ip)}
 
 
+@app.get("/api/chat/history")
+def read_chat_history(
+    request: Request,
+    symbol: str = Query(..., min_length=1, max_length=30),
+) -> dict[str, object]:
+    """Return persisted chat history for the caller's IP and stock symbol."""
+    ip = _extract_client_ip(request)
+    clean_sym = symbol.strip().upper().removesuffix(".NS")
+    return {
+        "symbol": clean_sym,
+        "messages": get_chat_history(ip, clean_sym),
+    }
+
+
 @app.post("/api/chat")
 def chat_about_stock(payload: StockChatRequest, request: Request) -> dict[str, object]:
     """Answer a question about the selected NSE stock using Gemini grounded in live data."""
@@ -138,6 +153,7 @@ def chat_about_stock(payload: StockChatRequest, request: Request) -> dict[str, o
         raise HTTPException(status_code=502, detail=answer)
 
     usage = increment_ip_usage(ip)
+    append_chat_turn(ip, bundle["symbol"], payload.question, answer)
     return {
         "symbol": bundle["symbol"],
         "answer": answer,

@@ -5,4 +5,5 @@ __pycache__/
 venv/
 .env
 backend/data/ip_rate_limits.json
+backend/data/chat_history.json
 .DS_Store
