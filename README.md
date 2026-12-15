@@ -1,5 +1,7 @@
 # NSE Pulse — Stock Triage & Multi-Provider AI Terminal
 
+**Live GitHub Pages Demo:** [https://vishnu8989.github.io/stock_analyzer/](https://vishnu8989.github.io/stock_analyzer/)
+
 A live **NSE (National Stock Exchange of India)** stock triage, KPI, and AI research dashboard built with **FastAPI**, **yfinance**, and a **filterable in-memory NSE equity dropdown** (2,650+ NSE stocks, zero local CSV or browser `localStorage` required).
 
 ![NSE Pulse Dashboard Demo](assets/dashboard_demo.png)
@@ -12,7 +14,9 @@ A live **NSE (National Stock Exchange of India)** stock triage, KPI, and AI rese
   - **Financial Health & Risk (25 pts)**: Debt/Equity, Current Ratio, Free Cash Flow, Beta, 52W Drawdown
   - **Technical & Momentum (25 pts)**: Price vs 50-DMA & 200-DMA, RSI(14), Volume Ratio, 1M/3M/6M/1Y Returns
 - **Interactive Price & Moving Averages Chart**: `1M`, `3M`, `6M`, `1Y`, `2Y`, and `5Y` timeframes with 50-DMA & 200-DMA overlays.
-- **Multi-Provider AI Stock Chat Sidebar**: Grounded in the selected stock's live metrics and triage signals, with per-IP rate limiting (5 free messages per IP stored in `backend/data/ip_rate_limits.json`).
+- **Floating AI Stock Chat & Light/Dark Mode**: Circular bottom-right `✦` chat bubble, Light/Dark theme toggle, Markdown-formatted AI answers, and multi-provider support (**Google Gemini, OpenAI, Anthropic Claude, Groq**).
+- **GitHub Pages Static Mode (`docs/`)**: Bundles static NSE equities + NIFTY snapshots (`docs/data/snapshots.json`) with in-chat BYOK (Bring Your Own Key) provider & model selection.
+- **FastAPI Backend Mode (`backend/`)**: Live quotes + full fundamentals for all 2,650+ NSE stocks, plus per-IP rate limiting (5 free messages per IP in `backend/data/ip_rate_limits.json`) and persistent per-IP chat history (`backend/data/chat_history.json`).
 
 ---
 
