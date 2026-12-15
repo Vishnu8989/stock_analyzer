@@ -697,41 +697,40 @@ body {
   line-height: 1.65;
 }
 
-/* Floating Bottom-Right AI Chat Bubble & Popover */
+/* Floating Bottom-Right Circular AI Chat Bubble & Popover */
 .chat-fab {
   position: fixed;
-  right: 24px;
-  bottom: 24px;
-  z-index: 90;
-  display: flex;
-  align-items: center;
-  gap: 8px;
+  right: 28px;
+  bottom: 28px;
+  z-index: 9999;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
   background: linear-gradient(135deg, #2563eb, #7c3aed);
   color: #fff;
-  border: none;
-  border-radius: 999px;
-  padding: 13px 18px;
-  font-weight: 700;
-  font-size: 0.9rem;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  font-size: 1.45rem;
   cursor: pointer;
-  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.45);
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.5);
   transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
 .chat-fab:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 36px rgba(37, 99, 235, 0.6);
+  transform: translateY(-3px) scale(1.04);
+  box-shadow: 0 16px 36px rgba(37, 99, 235, 0.65);
 }
 
 .ai-sidebar {
   position: fixed;
-  right: 24px;
-  bottom: 84px;
+  right: 28px;
+  bottom: 98px;
   width: 390px;
   max-width: calc(100vw - 32px);
   height: 540px;
-  max-height: calc(100vh - 110px);
-  z-index: 95;
+  max-height: calc(100vh - 120px);
+  z-index: 9998;
   display: flex;
   flex-direction: column;
   gap: 12px;
