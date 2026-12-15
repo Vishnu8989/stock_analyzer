@@ -12,7 +12,11 @@ from typing import Any
 
 import requests
 
-GEMINI_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]
+GEMINI_MODELS = [
+    "gemini-flash-lite-latest",
+    "gemini-flash-latest",
+    "gemma-4-26b-a4b-it",
+]
 DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_ANTHROPIC_MODEL = "claude-3-5-haiku-latest"
 DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
@@ -62,27 +66,34 @@ def _call_gemini(
 
     override_model = os.getenv("AI_MODEL")
     models = [override_model] if override_model else GEMINI_MODELS
+    last_err = ""
     for model_name in models:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
-        resp = requests.post(
-            url,
-            json={
-                "systemInstruction": {"parts": [{"text": system_prompt}]},
-                "contents": contents,
-                "generationConfig": {"temperature": 0.3, "maxOutputTokens": 500},
-            },
-            timeout=20,
-        )
-        if resp.status_code != 200:
+        try:
+            resp = requests.post(
+                url,
+                json={
+                    "systemInstruction": {"parts": [{"text": system_prompt}]},
+                    "contents": contents,
+                    "generationConfig": {"temperature": 0.3, "maxOutputTokens": 500},
+                },
+                timeout=35,
+            )
+            if resp.status_code != 200:
+                last_err = f"gemini/{model_name} HTTP {resp.status_code}"
+                continue
+            candidates = resp.json().get("candidates") or []
+            if not candidates:
+                last_err = f"gemini/{model_name} empty candidates"
+                continue
+            parts = candidates[0].get("content", {}).get("parts") or []
+            answer = " ".join(p.get("text", "").strip() for p in parts if p.get("text")).strip()
+            if answer:
+                return answer, f"gemini/{model_name}"
+        except requests.RequestException as exc:
+            last_err = f"gemini/{model_name} {type(exc).__name__}"
             continue
-        candidates = resp.json().get("candidates") or []
-        if not candidates:
-            continue
-        parts = candidates[0].get("content", {}).get("parts") or []
-        answer = " ".join(p.get("text", "").strip() for p in parts if p.get("text")).strip()
-        if answer:
-            return answer, f"gemini/{model_name}"
-    return None
+    raise requests.RequestException(last_err or "gemini failed")
 
 
 def _call_openai_compatible(
@@ -237,12 +248,14 @@ def ask_stock_assistant(
     if preferred != "auto":
         providers.sort(key=lambda item: 0 if item[0] == preferred else 1)
 
+    last_error = "unknown error"
     for _, invoke in providers:
         try:
             result = invoke()
             if result:
                 return result
-        except requests.RequestException:
+        except requests.RequestException as exc:
+            last_error = str(exc)
             continue
 
-    return "All configured AI providers failed or timed out. Please check your API key/quota.", "error"
+    return f"All configured AI providers failed ({last_error}). Please retry or check your API key/quota.", "error"
