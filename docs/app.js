@@ -1,6 +1,7 @@
 (() => {
   const state = {
     allStocks: [],
+    snapshots: null,
     filteredStocks: [],
     activeIndex: -1,
     selectedSymbol: "RELIANCE",
@@ -14,6 +15,9 @@
 
   const els = {
     universeCount: document.getElementById("universeCount"),
+    workspaceLayout: document.getElementById("workspaceLayout"),
+    aiSidebar: document.getElementById("aiSidebar"),
+    topbarKeyBar: document.getElementById("topbarKeyBar"),
     comboboxWrap: document.getElementById("comboboxWrap"),
     stockSearch: document.getElementById("stockSearch"),
     dropdownToggle: document.getElementById("dropdownToggle"),
@@ -73,6 +77,7 @@
     if (val === null || val === undefined) return "N/A";
     return `${val > 0 ? "+" : ""}${fmtNum(val, 2)}%`;
   };
+  const fmtCr = (val) => (val === null || val === undefined ? "N/A" : `₹${fmtNum(val, 0)} Cr`);
   const fmtVol = (val) => {
     if (val === null || val === undefined) return "N/A";
     if (val >= 1e7) return `${(val / 1e7).toFixed(2)} Cr`;
@@ -148,26 +153,41 @@
     loadTriage(clean, state.period, displayName);
   }
 
+  async function loadSnapshots() {
+    if (state.snapshots) return state.snapshots;
+    try {
+      const res = await fetch("./data/snapshots.json");
+      if (res.ok) {
+        state.snapshots = await res.json();
+        return state.snapshots;
+      }
+    } catch (_) {
+      // ignore
+    }
+    state.snapshots = {};
+    return state.snapshots;
+  }
+
   async function fetchYahooChart(yfSymbol, range) {
     const targetUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yfSymbol)}?range=${range}&interval=1d`;
-    const proxies = [
-      (u) => `https://corsproxy.io/?${encodeURIComponent(u)}`,
-      (u) => `https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`,
-    ];
-    for (const makeUrl of proxies) {
-      try {
-        const res = await fetch(makeUrl(targetUrl));
-        if (!res.ok) continue;
-        const json = await res.json();
+    try {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), 6000);
+      const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(targetUrl)}`, { signal: controller.signal });
+      clearTimeout(id);
+      if (res.ok) {
+        const wrapper = await res.json();
+        const json = JSON.parse(wrapper.contents || "{}");
         const result = json?.chart?.result?.[0];
         if (result && result.timestamp && result.indicators?.quote?.[0]?.close) {
           return result;
         }
-      } catch (_) {
-        continue;
       }
+    } catch (_) {
+      // fall through
     }
-    throw new Error(`Unable to fetch live NSE chart data for ${yfSymbol} from browser.`);
+    const available = Object.keys(state.snapshots || {}).join(", ");
+    throw new Error(`Live browser proxy unavailable for ${yfSymbol}. Try the preloaded NIFTY stocks (${available}) or run the local FastAPI backend for all 2,651 NSE stocks.`);
   }
 
   function computeRsi(closes, period = 14) {
@@ -379,9 +399,18 @@
     els.errorBanner.classList.add("hidden");
 
     try {
-      const fetchRange = period === "5y" ? "5y" : "2y";
-      const yahooRes = await fetchYahooChart(`${symbol}.NS`, fetchRange);
-      const data = buildBrowserBundle(symbol, companyName, period, yahooRes);
+      const snapshots = await loadSnapshots();
+      let data;
+      if (snapshots[symbol]) {
+        const snap = snapshots[symbol];
+        const windowMap = { "1m": 22, "3m": 65, "6m": 126, "1y": 252, "2y": 504, "5y": 1260 };
+        const sliceLen = windowMap[period] || 252;
+        data = { ...snap, chart: (snap.chart || []).slice(-sliceLen) };
+      } else {
+        const fetchRange = period === "5y" ? "5y" : "2y";
+        const yahooRes = await fetchYahooChart(`${symbol}.NS`, fetchRange);
+        data = buildBrowserBundle(symbol, companyName, period, yahooRes);
+      }
       state.currentBundle = data;
       renderDashboard(data);
       els.dashboardContent.classList.remove("hidden");
@@ -417,9 +446,9 @@
     els.rangeFill.style.width = `${posPct.toFixed(1)}%`;
     els.rangeMarker.style.left = `${posPct.toFixed(1)}%`;
 
-    els.miniMcap.textContent = "Backend Only";
-    els.miniPE.textContent = "Backend Only";
-    els.miniROE.textContent = "Backend Only";
+    els.miniMcap.textContent = fmtCr(kpis.marketCapCr);
+    els.miniPE.textContent = kpis.trailingPE != null ? `${fmtNum(kpis.trailingPE)}x` : "N/A";
+    els.miniROE.textContent = kpis.roePct != null ? `${fmtNum(kpis.roePct)}%` : "N/A";
     els.miniRSI.textContent = technicals.rsi14 != null ? fmtNum(technicals.rsi14) : "N/A";
     els.mini1Y.textContent = fmtPct(technicals.return1Y);
     els.mini1Y.className = `mono ${(technicals.return1Y ?? 0) >= 0 ? "pos" : "neg"}`;
@@ -446,6 +475,35 @@
     renderSignalList(els.riskList, triage.signals.risks, "No critical red flags detected.");
     renderChart(chart, data.symbol);
 
+    renderKpiGrid(els.valuationKpis, [
+      { label: "Market Cap", value: fmtCr(kpis.marketCapCr) },
+      { label: "Trailing P/E", value: kpis.trailingPE != null ? `${fmtNum(kpis.trailingPE)}x` : "N/A" },
+      { label: "Forward P/E", value: kpis.forwardPE != null ? `${fmtNum(kpis.forwardPE)}x` : "N/A" },
+      { label: "Price / Book", value: kpis.priceToBook != null ? `${fmtNum(kpis.priceToBook)}x` : "N/A" },
+      { label: "EV / EBITDA", value: kpis.evToEbitda != null ? `${fmtNum(kpis.evToEbitda)}x` : "N/A" },
+      { label: "EPS (TTM)", value: fmtInr(kpis.epsTTM) },
+      { label: "Dividend Yield", value: kpis.dividendYieldPct != null ? `${fmtNum(kpis.dividendYieldPct)}%` : "N/A" },
+      { label: "PEG Ratio", value: kpis.pegRatio != null ? fmtNum(kpis.pegRatio) : "N/A" },
+    ]);
+
+    renderKpiGrid(els.profitabilityKpis, [
+      { label: "ROE", value: kpis.roePct != null ? `${fmtNum(kpis.roePct)}%` : "N/A" },
+      { label: "ROA", value: kpis.roaPct != null ? `${fmtNum(kpis.roaPct)}%` : "N/A" },
+      { label: "Operating Margin", value: kpis.operatingMarginPct != null ? `${fmtNum(kpis.operatingMarginPct)}%` : "N/A" },
+      { label: "Net Profit Margin", value: kpis.profitMarginPct != null ? `${fmtNum(kpis.profitMarginPct)}%` : "N/A" },
+      { label: "Revenue Growth YoY", value: fmtPct(kpis.revenueGrowthPct) },
+      { label: "Earnings Growth YoY", value: fmtPct(kpis.earningsGrowthPct) },
+    ]);
+
+    renderKpiGrid(els.healthKpis, [
+      { label: "Debt / Equity", value: kpis.debtToEquity != null ? `${fmtNum(kpis.debtToEquity)}%` : "N/A" },
+      { label: "Current Ratio", value: kpis.currentRatio != null ? `${fmtNum(kpis.currentRatio)}x` : "N/A" },
+      { label: "Free Cash Flow", value: fmtCr(kpis.freeCashFlowCr) },
+      { label: "Total Cash", value: fmtCr(kpis.totalCashCr) },
+      { label: "Total Debt", value: fmtCr(kpis.totalDebtCr) },
+      { label: "Beta (vs Market)", value: kpis.beta != null ? fmtNum(kpis.beta) : "N/A" },
+    ]);
+
     renderKpiGrid(els.technicalKpis, [
       { label: "RSI (14-Day)", value: technicals.rsi14 != null ? fmtNum(technicals.rsi14) : "N/A" },
       { label: "50-Day SMA", value: fmtInr(technicals.sma50) },
@@ -458,11 +516,7 @@
       { label: "6M Return", value: fmtPct(technicals.return6M) },
     ]);
 
-    const backendHint = [{ label: "Fundamental KPIs", value: "Run FastAPI" }];
-    renderKpiGrid(els.valuationKpis, backendHint);
-    renderKpiGrid(els.profitabilityKpis, backendHint);
-    renderKpiGrid(els.healthKpis, backendHint);
-    els.companySummary.textContent = data.summary;
+    els.companySummary.textContent = data.summary || "No company business description available.";
   }
 
   function renderSignalList(ul, items, emptyText) {
@@ -620,6 +674,9 @@
     state.geminiKey = k;
     els.chatQuotaBadge.textContent = "Key Ready";
     els.apiKeyInput.value = "";
+    els.aiSidebar.classList.remove("hidden");
+    els.workspaceLayout.classList.remove("no-sidebar");
+    els.topbarKeyBar.classList.add("hidden");
   });
 
   els.stockSearch.addEventListener("focus", () => { filterDropdown(els.stockSearch.value.includes("—") ? "" : els.stockSearch.value); openDropdown(); });

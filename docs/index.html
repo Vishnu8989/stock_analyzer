@@ -20,7 +20,13 @@
           <p class="subtitle">Live Stock Triage &amp; Fundamental/Technical KPI Terminal</p>
         </div>
       </div>
-      <div class="universe-pill" id="universeCount">Loading NSE universe...</div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div class="byok-bar" id="topbarKeyBar">
+          <input id="apiKeyInput" type="password" placeholder="Gemini API key (for AI Chat)" autocomplete="off" />
+          <button id="saveKeyBtn" type="button">Enable AI Chat</button>
+        </div>
+        <div class="universe-pill" id="universeCount">Loading NSE universe...</div>
+      </div>
     </header>
 
     <section class="selector-panel card">
@@ -49,9 +55,9 @@
             <button class="chip" data-symbol="INFY">INFY</button>
             <button class="chip" data-symbol="ICICIBANK">ICICIBANK</button>
             <button class="chip" data-symbol="SBIN">SBIN</button>
-            <button class="chip" data-symbol="TATAMOTORS">TATAMOTORS</button>
+            <button class="chip" data-symbol="BHARTIARTL">BHARTIARTL</button>
             <button class="chip" data-symbol="ITC">ITC</button>
-            <button class="chip" data-symbol="ZOMATO">ZOMATO</button>
+            <button class="chip" data-symbol="LT">LT</button>
             <button class="chip" data-symbol="HAL">HAL</button>
           </div>
         </div>
@@ -65,7 +71,7 @@
 
     <div id="errorBanner" class="error-banner hidden"></div>
 
-    <div class="workspace-layout">
+    <div id="workspaceLayout" class="workspace-layout no-sidebar">
       <main id="dashboardContent" class="dashboard hidden">
         <section class="hero-grid">
           <div class="card hero-price-card">
@@ -196,18 +202,14 @@
         </section>
       </main>
 
-      <aside class="card ai-sidebar" aria-label="AI Stock Assistant">
+      <aside id="aiSidebar" class="card ai-sidebar hidden" aria-label="AI Stock Assistant">
         <div class="sidebar-header">
           <div class="sidebar-title-row">
             <span class="ai-badge">✦ AI Assistant</span>
             <h3>Stock Chat</h3>
-            <span id="chatQuotaBadge" class="quota-badge">BYOK</span>
+            <span id="chatQuotaBadge" class="quota-badge">Key Ready</span>
           </div>
           <div id="chatStockContext" class="chat-context-pill">Select a stock to begin</div>
-          <div class="byok-bar">
-            <input id="apiKeyInput" type="password" placeholder="Paste Gemini API key (memory only)" autocomplete="off" />
-            <button id="saveKeyBtn" type="button">Use Key</button>
-          </div>
         </div>
 
         <div class="chat-prompts" id="chatQuickPrompts">
