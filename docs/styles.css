@@ -749,6 +749,47 @@ body {
   padding: 2px 6px;
 }
 
+.chat-config-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 6px 2px;
+}
+
+.config-label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.config-label select,
+.config-label input {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  padding: 9px 11px;
+  font-size: 0.85rem;
+  font-family: inherit;
+  outline: none;
+}
+
+.config-label select:focus,
+.config-label input:focus {
+  border-color: var(--accent);
+}
+
+.chat-active-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+}
+
 .sidebar-header {
   display: flex;
   flex-direction: column;

@@ -20,13 +20,7 @@
           <p class="subtitle">Live Stock Triage &amp; Fundamental/Technical KPI Terminal</p>
         </div>
       </div>
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-        <div class="byok-bar" id="topbarKeyBar">
-          <input id="apiKeyInput" type="password" placeholder="Gemini API key (for AI Chat)" autocomplete="off" />
-          <button id="saveKeyBtn" type="button">Enable AI Chat</button>
-        </div>
-        <div class="universe-pill" id="universeCount">Loading NSE universe...</div>
-      </div>
+      <div class="universe-pill" id="universeCount">Loading NSE universe...</div>
     </header>
 
     <section class="selector-panel card">
@@ -207,29 +201,54 @@
           <div class="sidebar-title-row">
             <span class="ai-badge">✦ AI Assistant</span>
             <h3>Stock Chat</h3>
-            <span id="chatQuotaBadge" class="quota-badge">Key Ready</span>
+            <span id="chatQuotaBadge" class="quota-badge">Setup</span>
+            <button id="chatSettingsBtn" type="button" class="chat-close-btn" title="Configure Provider & API Key">⚙</button>
             <button id="chatCloseBtn" type="button" class="chat-close-btn" title="Minimize chat">✕</button>
           </div>
           <div id="chatStockContext" class="chat-context-pill">Select a stock to begin</div>
         </div>
 
-        <div class="chat-prompts" id="chatQuickPrompts">
-          <button type="button" class="prompt-chip" data-q="Give me a concise executive summary of this stock.">Quick summary</button>
-          <button type="button" class="prompt-chip" data-q="What do the technicals (50-DMA, 200-DMA, RSI) suggest?">Technicals</button>
-          <button type="button" class="prompt-chip" data-q="What are the biggest risks and red flags?">Key risks</button>
+        <!-- In-Chat Credentials & Model Setup -->
+        <div id="chatConfigPanel" class="chat-config-panel">
+          <p class="muted">Enter your AI provider, model, and API key (stored in browser memory only) to start chatting.</p>
+          <label class="config-label">
+            Provider
+            <select id="providerSelect">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="groq">Groq</option>
+            </select>
+          </label>
+          <label class="config-label">
+            Model
+            <input id="modelInput" type="text" value="gemini-flash-lite-latest" placeholder="Model name" />
+          </label>
+          <label class="config-label">
+            API Key
+            <input id="apiKeyInput" type="password" placeholder="Paste API key..." autocomplete="off" />
+          </label>
+          <button id="saveKeyBtn" type="button" class="send-btn" style="padding:10px;">Save &amp; Start Chat</button>
         </div>
 
-        <div id="chatMessages" class="chat-messages"></div>
+        <div id="chatActivePanel" class="chat-active-panel hidden">
+          <div class="chat-prompts" id="chatQuickPrompts">
+            <button type="button" class="prompt-chip" data-q="Give me a concise executive summary of this stock.">Quick summary</button>
+            <button type="button" class="prompt-chip" data-q="What do the technicals (50-DMA, 200-DMA, RSI) suggest?">Technicals</button>
+            <button type="button" class="prompt-chip" data-q="What are the biggest risks and red flags?">Key risks</button>
+          </div>
 
-        <form id="chatForm" class="chat-form">
-          <input id="chatInput" type="text" placeholder="Ask about this stock..." autocomplete="off" required />
-          <button id="chatSendBtn" type="submit" class="send-btn">Send</button>
-        </form>
+          <div id="chatMessages" class="chat-messages"></div>
+
+          <form id="chatForm" class="chat-form">
+            <input id="chatInput" type="text" placeholder="Ask about this stock..." autocomplete="off" required />
+            <button id="chatSendBtn" type="submit" class="send-btn">Send</button>
+          </form>
+        </div>
       </aside>
     </div>
   </div>
 
-  <button id="chatFab" type="button" class="chat-fab hidden" aria-label="Open AI Stock Chat">
+  <button id="chatFab" type="button" class="chat-fab" aria-label="Open AI Stock Chat">
     <span>✦</span>
     <span>Ask AI</span>
   </button>

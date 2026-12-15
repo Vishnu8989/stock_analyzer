@@ -10,7 +10,9 @@
     currentBundle: null,
     chatBySymbol: {},
     isChatting: false,
-    geminiKey: "",
+    provider: "gemini",
+    model: "gemini-flash-lite-latest",
+    apiKey: "",
   };
 
   const els = {
@@ -19,7 +21,11 @@
     aiSidebar: document.getElementById("aiSidebar"),
     chatFab: document.getElementById("chatFab"),
     chatCloseBtn: document.getElementById("chatCloseBtn"),
-    topbarKeyBar: document.getElementById("topbarKeyBar"),
+    chatSettingsBtn: document.getElementById("chatSettingsBtn"),
+    chatConfigPanel: document.getElementById("chatConfigPanel"),
+    chatActivePanel: document.getElementById("chatActivePanel"),
+    providerSelect: document.getElementById("providerSelect"),
+    modelInput: document.getElementById("modelInput"),
     comboboxWrap: document.getElementById("comboboxWrap"),
     stockSearch: document.getElementById("stockSearch"),
     dropdownToggle: document.getElementById("dropdownToggle"),
@@ -620,8 +626,9 @@
   async function sendChatQuestion(question) {
     const text = (question || "").trim();
     if (!text || state.isChatting) return;
-    if (!state.geminiKey) {
-      alert("Please paste your Gemini API key in the sidebar first (stored in browser memory only).");
+    if (!state.apiKey) {
+      els.chatConfigPanel.classList.remove("hidden");
+      els.chatActivePanel.classList.add("hidden");
       return;
     }
 
@@ -636,29 +643,54 @@
     const chatStartedAt = Date.now();
     const thinkingWrap = document.createElement("div");
     thinkingWrap.className = "chat-msg assistant";
-    thinkingWrap.innerHTML = `<div class="chat-loading-pill"><span class="spinner-sm"></span><span class="chat-wait-label">Analyzing ${symbol} with AI... 0s</span></div>`;
+    thinkingWrap.innerHTML = `<div class="chat-loading-pill"><span class="spinner-sm"></span><span class="chat-wait-label">Analyzing ${symbol} with ${state.provider}... 0s</span></div>`;
     els.chatMessages.appendChild(thinkingWrap);
     els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
     const waitLabel = thinkingWrap.querySelector(".chat-wait-label");
     const chatTimer = setInterval(() => {
-      if (waitLabel) waitLabel.textContent = `Analyzing ${symbol} with AI... ${Math.floor((Date.now() - chatStartedAt) / 1000)}s`;
+      if (waitLabel) waitLabel.textContent = `Analyzing ${symbol} with ${state.provider}... ${Math.floor((Date.now() - chatStartedAt) / 1000)}s`;
     }, 1000);
 
     try {
       const ctx = state.currentBundle || {};
-      const sysPrompt = `You are NSE Pulse AI, an Indian equity research assistant. Answer concisely using ONLY the live NSE stock data below:\n${JSON.stringify({ symbol: ctx.symbol, name: ctx.name, price: ctx.price, technicals: ctx.technicals, triage: ctx.triage })}`;
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent?key=${encodeURIComponent(state.geminiKey)}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: sysPrompt }] },
-          contents: [{ role: "user", parts: [{ text }] }],
-          generationConfig: { temperature: 0.3, maxOutputTokens: 500 },
-        }),
-      });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.error?.message || `HTTP ${res.status}`);
-      const answer = (body?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").trim();
+      const sysPrompt = `You are NSE Pulse AI, an Indian equity research assistant. Answer concisely using ONLY the live NSE stock data below:\n${JSON.stringify({ symbol: ctx.symbol, name: ctx.name, sector: ctx.sector, price: ctx.price, kpis: ctx.kpis, technicals: ctx.technicals, triage: ctx.triage })}`;
+      let answer = "";
+
+      if (state.provider === "gemini") {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(state.model)}:generateContent?key=${encodeURIComponent(state.apiKey)}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: "user", parts: [{ text }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 500 },
+          }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.error?.message || `HTTP ${res.status}`);
+        answer = (body?.candidates?.[0]?.content?.parts || []).map((p) => p.text || "").join(" ").trim();
+      } else {
+        const baseUrl = state.provider === "groq" ? "https://api.groq.com/openai/v1" : "https://api.openai.com/v1";
+        const res = await fetch(`${baseUrl}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Authorization": `Bearer ${state.apiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            model: state.model,
+            messages: [
+              { role: "system", content: sysPrompt },
+              { role: "user", content: text },
+            ],
+            temperature: 0.3,
+            max_tokens: 500,
+          }),
+        });
+        const body = await res.json();
+        if (!res.ok) throw new Error(body?.error?.message || `HTTP ${res.status}`);
+        answer = (body?.choices?.[0]?.message?.content || "").trim();
+      }
       history.push({ role: "assistant", text: answer || "No response returned." });
     } catch (err) {
       history.push({ role: "assistant", text: `Error: ${err.message}` });
@@ -670,15 +702,42 @@
     }
   }
 
+  const DEFAULT_MODELS = {
+    gemini: "gemini-flash-lite-latest",
+    openai: "gpt-4o-mini",
+    groq: "llama-3.3-70b-versatile",
+  };
+
+  els.providerSelect.addEventListener("change", () => {
+    els.modelInput.value = DEFAULT_MODELS[els.providerSelect.value] || "";
+  });
+
   els.saveKeyBtn.addEventListener("click", () => {
     const k = els.apiKeyInput.value.trim();
-    if (!k) return;
-    state.geminiKey = k;
-    els.chatQuotaBadge.textContent = "Key Ready";
+    const m = els.modelInput.value.trim();
+    if (!k) {
+      els.apiKeyInput.focus();
+      return;
+    }
+    state.provider = els.providerSelect.value;
+    state.model = m || DEFAULT_MODELS[state.provider];
+    state.apiKey = k;
+    els.chatQuotaBadge.textContent = `${state.provider}`;
     els.apiKeyInput.value = "";
-    els.topbarKeyBar.classList.add("hidden");
-    els.chatFab.classList.remove("hidden");
-    els.aiSidebar.classList.remove("hidden");
+    els.chatConfigPanel.classList.add("hidden");
+    els.chatActivePanel.classList.remove("hidden");
+    renderChatMessages(state.selectedSymbol);
+  });
+
+  els.chatSettingsBtn.addEventListener("click", () => {
+    const showingConfig = !els.chatConfigPanel.classList.contains("hidden");
+    if (showingConfig && state.apiKey) {
+      els.chatConfigPanel.classList.add("hidden");
+      els.chatActivePanel.classList.remove("hidden");
+    } else {
+      els.chatConfigPanel.classList.remove("hidden");
+      els.chatActivePanel.classList.add("hidden");
+    }
   });
 
   els.chatFab.addEventListener("click", () => {
