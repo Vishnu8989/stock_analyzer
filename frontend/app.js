@@ -167,12 +167,12 @@
     const loadingText = els.loadingBanner.querySelector("span");
     const startedAt = Date.now();
     if (loadingText) {
-      loadingText.textContent = `Fetching live NSE data & triage for ${symbol} (/api/triage/${symbol})...`;
+      loadingText.textContent = `Fetching live NSE quotes & triage for ${symbol}...`;
     }
     const timer = setInterval(() => {
       if (loadingText) {
         const secs = Math.floor((Date.now() - startedAt) / 1000);
-        loadingText.textContent = `Fetching live NSE data & triage for ${symbol} (/api/triage/${symbol})... ${secs}s`;
+        loadingText.textContent = `Fetching live NSE quotes & triage for ${symbol}... ${secs}s`;
       }
     }, 1000);
 
@@ -542,7 +542,7 @@
 
     const loaderEl = document.createElement("div");
     loaderEl.className = "chat-loading-pill";
-    loaderEl.innerHTML = `<span class="spinner-sm"></span><span>Loading saved chat history (/api/chat/history)...</span>`;
+    loaderEl.innerHTML = `<span class="spinner-sm"></span><span>Restoring your previous chat for ${symbol}...</span>`;
     if (state.selectedSymbol === symbol) {
       els.chatMessages.appendChild(loaderEl);
       els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
@@ -688,14 +688,14 @@
     const chatStartedAt = Date.now();
     const thinkingWrap = document.createElement("div");
     thinkingWrap.className = "chat-msg assistant";
-    thinkingWrap.innerHTML = `<div class="chat-loading-pill"><span class="spinner-sm"></span><span class="chat-wait-label">Calling AI (/api/chat) for ${symbol}... 0s</span></div>`;
+    thinkingWrap.innerHTML = `<div class="chat-loading-pill"><span class="spinner-sm"></span><span class="chat-wait-label">Analyzing ${symbol} with AI... 0s</span></div>`;
     els.chatMessages.appendChild(thinkingWrap);
     els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
     const waitLabel = thinkingWrap.querySelector(".chat-wait-label");
     const chatTimer = setInterval(() => {
       if (waitLabel) {
         const secs = Math.floor((Date.now() - chatStartedAt) / 1000);
-        waitLabel.textContent = `Calling AI (/api/chat) for ${symbol}... ${secs}s`;
+        waitLabel.textContent = `Analyzing ${symbol} with AI... ${secs}s`;
       }
     }, 1000);
 
