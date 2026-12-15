@@ -164,6 +164,18 @@
   }
 
   async function loadTriage(symbol, period) {
+    const loadingText = els.loadingBanner.querySelector("span");
+    const startedAt = Date.now();
+    if (loadingText) {
+      loadingText.textContent = `Fetching live NSE data & triage for ${symbol} (/api/triage/${symbol})...`;
+    }
+    const timer = setInterval(() => {
+      if (loadingText) {
+        const secs = Math.floor((Date.now() - startedAt) / 1000);
+        loadingText.textContent = `Fetching live NSE data & triage for ${symbol} (/api/triage/${symbol})... ${secs}s`;
+      }
+    }, 1000);
+
     els.loadingBanner.classList.remove("hidden");
     els.errorBanner.classList.add("hidden");
 
@@ -179,6 +191,7 @@
       els.errorBanner.textContent = err.message || "Failed to fetch stock triage data.";
       els.errorBanner.classList.remove("hidden");
     } finally {
+      clearInterval(timer);
       els.loadingBanner.classList.add("hidden");
     }
   }
@@ -526,6 +539,15 @@
       return;
     }
     state.loadedHistorySymbols = state.loadedHistorySymbols || new Set();
+
+    const loaderEl = document.createElement("div");
+    loaderEl.className = "chat-loading-pill";
+    loaderEl.innerHTML = `<span class="spinner-sm"></span><span>Loading saved chat history (/api/chat/history)...</span>`;
+    if (state.selectedSymbol === symbol) {
+      els.chatMessages.appendChild(loaderEl);
+      els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+    }
+
     try {
       const res = await fetch(`/api/chat/history?symbol=${encodeURIComponent(symbol)}`);
       if (!res.ok) return;
@@ -546,6 +568,8 @@
       }
     } catch (_) {
       // ignore
+    } finally {
+      loaderEl.remove();
     }
   }
 
@@ -657,13 +681,23 @@
     els.chatInput.value = "";
     state.isChatting = true;
     els.chatSendBtn.disabled = true;
+    els.chatSendBtn.textContent = "...";
+    els.chatQuickPrompts.querySelectorAll(".prompt-chip").forEach((b) => (b.disabled = true));
 
-    // Temporary thinking bubble
+    // Temporary thinking bubble with live API stage + elapsed seconds
+    const chatStartedAt = Date.now();
     const thinkingWrap = document.createElement("div");
     thinkingWrap.className = "chat-msg assistant";
-    thinkingWrap.innerHTML = `<div class="msg-bubble muted">Analyzing ${symbol} metrics...</div>`;
+    thinkingWrap.innerHTML = `<div class="chat-loading-pill"><span class="spinner-sm"></span><span class="chat-wait-label">Calling AI (/api/chat) for ${symbol}... 0s</span></div>`;
     els.chatMessages.appendChild(thinkingWrap);
     els.chatMessages.scrollTop = els.chatMessages.scrollHeight;
+    const waitLabel = thinkingWrap.querySelector(".chat-wait-label");
+    const chatTimer = setInterval(() => {
+      if (waitLabel) {
+        const secs = Math.floor((Date.now() - chatStartedAt) / 1000);
+        waitLabel.textContent = `Calling AI (/api/chat) for ${symbol}... ${secs}s`;
+      }
+    }, 1000);
 
     try {
       const res = await fetch("/api/chat", {
@@ -689,11 +723,16 @@
     } catch (err) {
       history.push({
         role: "assistant",
-        text: `Error: ${err.message || "Could not reach Gemini assistant."}`,
+        text: `Error: ${err.message || "Could not reach AI assistant."}`,
       });
     } finally {
+      clearInterval(chatTimer);
       state.isChatting = false;
-      els.chatSendBtn.disabled = false;
+      els.chatSendBtn.textContent = "Send";
+      els.chatQuickPrompts.querySelectorAll(".prompt-chip").forEach((b) => (b.disabled = false));
+      if (!els.chatInput.disabled) {
+        els.chatSendBtn.disabled = false;
+      }
       if (state.selectedSymbol === symbol) {
         renderChatMessages(symbol);
       }
