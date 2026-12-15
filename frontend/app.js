@@ -532,6 +532,66 @@
     return state.chatBySymbol[symbol];
   }
 
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function formatInlineMarkdown(escapedLine) {
+    return escapedLine
+      .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+      .replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*(.+?)\*/g, "<em>$1</em>");
+  }
+
+  function renderMarkdownSafe(rawText) {
+    const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+    const out = [];
+    let inList = false;
+
+    const closeList = () => {
+      if (inList) {
+        out.push("</ul>");
+        inList = false;
+      }
+    };
+
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed) {
+        closeList();
+        continue;
+      }
+
+      const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+      if (headingMatch) {
+        closeList();
+        out.push(`<h4>${formatInlineMarkdown(escapeHtml(headingMatch[1]))}</h4>`);
+        continue;
+      }
+
+      const bulletMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+      if (bulletMatch) {
+        if (!inList) {
+          out.push("<ul>");
+          inList = true;
+        }
+        out.push(`<li>${formatInlineMarkdown(escapeHtml(bulletMatch[1]))}</li>`);
+        continue;
+      }
+
+      closeList();
+      out.push(`<p>${formatInlineMarkdown(escapeHtml(trimmed))}</p>`);
+    }
+
+    closeList();
+    return out.join("");
+  }
+
   function renderChatMessages(symbol) {
     const msgs = getSymbolHistory(symbol);
     els.chatMessages.innerHTML = "";
@@ -540,7 +600,11 @@
       wrap.className = `chat-msg ${m.role}`;
       const bubble = document.createElement("div");
       bubble.className = "msg-bubble";
-      bubble.textContent = m.text;
+      if (m.role === "assistant") {
+        bubble.innerHTML = renderMarkdownSafe(m.text);
+      } else {
+        bubble.textContent = m.text;
+      }
       wrap.appendChild(bubble);
       els.chatMessages.appendChild(wrap);
     });

@@ -823,8 +823,61 @@ body {
   padding: 10px 12px;
   border-radius: 12px;
   font-size: 0.86rem;
-  line-height: 1.5;
+  line-height: 1.55;
+  word-wrap: break-word;
+}
+
+.chat-msg.user .msg-bubble {
   white-space: pre-wrap;
+}
+
+.msg-bubble h4,
+.msg-bubble h3 {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #93c5fd;
+  margin: 10px 0 4px;
+}
+
+.msg-bubble h4:first-child,
+.msg-bubble h3:first-child {
+  margin-top: 0;
+}
+
+.msg-bubble p {
+  margin: 0 0 8px;
+}
+
+.msg-bubble p:last-child {
+  margin-bottom: 0;
+}
+
+.msg-bubble ul {
+  margin: 4px 0 8px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.msg-bubble ul:last-child {
+  margin-bottom: 0;
+}
+
+.msg-bubble li {
+  line-height: 1.45;
+}
+
+.msg-bubble strong {
+  color: #f8fafc;
+  font-weight: 700;
+}
+
+.msg-bubble code {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.8em;
+  background: rgba(15, 23, 42, 0.7);
+  padding: 1px 5px;
+  border-radius: 4px;
 }
 
 .chat-msg.user .msg-bubble {
