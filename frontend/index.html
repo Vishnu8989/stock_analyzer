@@ -202,13 +202,14 @@
       </section>
     </main>
 
-      <!-- Sticky Gemini AI Stock Assistant Sidebar -->
-      <aside class="card ai-sidebar" aria-label="Gemini Stock Assistant">
+      <!-- Floating AI Stock Assistant Popover -->
+      <aside id="aiSidebar" class="card ai-sidebar hidden" aria-label="Gemini Stock Assistant">
         <div class="sidebar-header">
           <div class="sidebar-title-row">
             <span class="ai-badge">✦ AI Assistant</span>
             <h3>Stock Chat</h3>
             <span id="chatQuotaBadge" class="quota-badge">5/5 left</span>
+            <button id="chatCloseBtn" type="button" class="chat-close-btn" title="Minimize chat">✕</button>
           </div>
           <div id="chatStockContext" class="chat-context-pill">Select a stock to begin</div>
         </div>
@@ -239,6 +240,11 @@
       </aside>
     </div>
   </div>
+
+  <button id="chatFab" type="button" class="chat-fab" aria-label="Open AI Stock Chat">
+    <span>✦</span>
+    <span>Ask AI</span>
+  </button>
 
   <script src="/static/app.js"></script>
 </body>

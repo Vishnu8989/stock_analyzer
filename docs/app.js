@@ -17,6 +17,8 @@
     universeCount: document.getElementById("universeCount"),
     workspaceLayout: document.getElementById("workspaceLayout"),
     aiSidebar: document.getElementById("aiSidebar"),
+    chatFab: document.getElementById("chatFab"),
+    chatCloseBtn: document.getElementById("chatCloseBtn"),
     topbarKeyBar: document.getElementById("topbarKeyBar"),
     comboboxWrap: document.getElementById("comboboxWrap"),
     stockSearch: document.getElementById("stockSearch"),
@@ -674,9 +676,17 @@
     state.geminiKey = k;
     els.chatQuotaBadge.textContent = "Key Ready";
     els.apiKeyInput.value = "";
-    els.aiSidebar.classList.remove("hidden");
-    els.workspaceLayout.classList.remove("no-sidebar");
     els.topbarKeyBar.classList.add("hidden");
+    els.chatFab.classList.remove("hidden");
+    els.aiSidebar.classList.remove("hidden");
+  });
+
+  els.chatFab.addEventListener("click", () => {
+    els.aiSidebar.classList.toggle("hidden");
+  });
+
+  els.chatCloseBtn.addEventListener("click", () => {
+    els.aiSidebar.classList.add("hidden");
   });
 
   els.stockSearch.addEventListener("focus", () => { filterDropdown(els.stockSearch.value.includes("—") ? "" : els.stockSearch.value); openDropdown(); });

@@ -45,19 +45,18 @@ body {
 }
 
 .app-shell {
-  max-width: 1520px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
-  padding: 20px 24px 48px;
+  padding: 20px 32px 64px;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
 .workspace-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 370px;
-  gap: 18px;
-  align-items: start;
+  display: block;
+  width: 100%;
 }
 
 .card {
@@ -698,16 +697,56 @@ body {
   line-height: 1.65;
 }
 
-/* AI Sidebar */
+/* Floating Bottom-Right AI Chat Bubble & Popover */
+.chat-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 90;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: linear-gradient(135deg, #2563eb, #7c3aed);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  padding: 13px 18px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(37, 99, 235, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.chat-fab:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 36px rgba(37, 99, 235, 0.6);
+}
+
 .ai-sidebar {
-  position: sticky;
-  top: 18px;
-  height: calc(100vh - 36px);
-  max-height: 760px;
+  position: fixed;
+  right: 24px;
+  bottom: 84px;
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  height: 540px;
+  max-height: calc(100vh - 110px);
+  z-index: 95;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 16px;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.65);
+  border-color: rgba(96, 165, 250, 0.4);
+}
+
+.chat-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 2px 6px;
 }
 
 .sidebar-header {

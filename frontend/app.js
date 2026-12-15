@@ -20,6 +20,9 @@
     loadingBanner: document.getElementById("loadingBanner"),
     errorBanner: document.getElementById("errorBanner"),
     dashboardContent: document.getElementById("dashboardContent"),
+    aiSidebar: document.getElementById("aiSidebar"),
+    chatFab: document.getElementById("chatFab"),
+    chatCloseBtn: document.getElementById("chatCloseBtn"),
     chatStockContext: document.getElementById("chatStockContext"),
     chatQuotaBadge: document.getElementById("chatQuotaBadge"),
     chatQuickPrompts: document.getElementById("chatQuickPrompts"),
@@ -748,6 +751,14 @@
     const btn = e.target.closest(".prompt-chip");
     if (!btn) return;
     sendChatQuestion(btn.dataset.q);
+  });
+
+  els.chatFab.addEventListener("click", () => {
+    els.aiSidebar.classList.toggle("hidden");
+  });
+
+  els.chatCloseBtn.addEventListener("click", () => {
+    els.aiSidebar.classList.add("hidden");
   });
 
   // Boot
