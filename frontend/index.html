@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NSE Pulse — Stock Triage & KPI Terminal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">NSE</div>
+        <div>
+          <h1>NSE Pulse</h1>
+          <p class="subtitle">Live Stock Triage &amp; Fundamental/Technical KPI Terminal</p>
+        </div>
+      </div>
+      <div class="universe-pill" id="universeCount">Loading NSE universe...</div>
+    </header>
+
+    <section class="selector-panel card">
+      <div class="selector-row">
+        <div class="combobox-wrap" id="comboboxWrap">
+          <label for="stockSearch" class="field-label">Select or Search NSE Stock</label>
+          <div class="input-box">
+            <span class="search-icon">⌕</span>
+            <input
+              id="stockSearch"
+              type="text"
+              autocomplete="off"
+              placeholder="Type NSE symbol or company (e.g. RELIANCE, TCS, ZOMATO, HAL)..."
+              aria-label="Search NSE Stock"
+            />
+            <button id="dropdownToggle" class="icon-btn" type="button" title="Toggle NSE dropdown">▾</button>
+          </div>
+          <ul id="stockDropdown" class="dropdown-list hidden" role="listbox"></ul>
+        </div>
+        <div class="quick-picks">
+          <span class="field-label">Quick Picks (NIFTY / Popular)</span>
+          <div class="chip-row" id="quickChips">
+            <button class="chip" data-symbol="RELIANCE">RELIANCE</button>
+            <button class="chip" data-symbol="TCS">TCS</button>
+            <button class="chip" data-symbol="HDFCBANK">HDFCBANK</button>
+            <button class="chip" data-symbol="INFY">INFY</button>
+            <button class="chip" data-symbol="ICICIBANK">ICICIBANK</button>
+            <button class="chip" data-symbol="SBIN">SBIN</button>
+            <button class="chip" data-symbol="TATAMOTORS">TATAMOTORS</button>
+            <button class="chip" data-symbol="ITC">ITC</button>
+            <button class="chip" data-symbol="ZOMATO">ZOMATO</button>
+            <button class="chip" data-symbol="HAL">HAL</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="loadingBanner" class="status-banner hidden">
+      <div class="spinner"></div>
+      <span>Fetching live NSE quotes, fundamentals, and computing triage...</span>
+    </div>
+
+    <div id="errorBanner" class="error-banner hidden"></div>
+
+    <div class="workspace-layout">
+      <main id="dashboardContent" class="dashboard hidden">
+        <!-- Hero + Overall Triage Verdict -->
+      <section class="hero-grid">
+        <div class="card hero-price-card">
+          <div class="hero-header">
+            <div>
+              <div class="symbol-row">
+                <span class="nse-badge">NSE</span>
+                <span id="heroSymbol" class="hero-symbol">—</span>
+                <span id="heroSector" class="sector-tag">—</span>
+              </div>
+              <h2 id="heroName" class="hero-name">—</h2>
+            </div>
+            <div class="price-block">
+              <div id="heroPrice" class="hero-price">₹—</div>
+              <div id="heroChange" class="hero-change">—</div>
+            </div>
+          </div>
+
+          <div class="range-52w">
+            <div class="range-labels">
+              <span>52W Low: <strong id="low52w">₹—</strong></span>
+              <span class="muted">52-Week Range Position</span>
+              <span>52W High: <strong id="high52w">₹—</strong></span>
+            </div>
+            <div class="range-track">
+              <div id="rangeFill" class="range-fill"></div>
+              <div id="rangeMarker" class="range-marker"></div>
+            </div>
+          </div>
+
+          <div class="mini-stats">
+            <div class="mini-stat">
+              <span class="mini-label">Market Cap</span>
+              <strong id="miniMcap" class="mono">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">Trailing P/E</span>
+              <strong id="miniPE" class="mono">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">ROE</span>
+              <strong id="miniROE" class="mono">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">RSI (14)</span>
+              <strong id="miniRSI" class="mono">—</strong>
+            </div>
+            <div class="mini-stat">
+              <span class="mini-label">1Y Return</span>
+              <strong id="mini1Y" class="mono">—</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card triage-verdict-card">
+          <div class="verdict-top">
+            <div>
+              <span class="field-label">Overall Triage Verdict</span>
+              <div id="verdictBadge" class="verdict-badge">—</div>
+            </div>
+            <div class="score-ring">
+              <span id="overallScore" class="score-num">—</span>
+              <span class="score-denom">/ 100</span>
+            </div>
+          </div>
+          <p id="verdictNote" class="verdict-note">—</p>
+
+          <div id="pillarList" class="pillar-list"></div>
+        </div>
+      </section>
+
+      <!-- Triage Signals -->
+      <section class="signals-grid">
+        <div class="card signal-card signal-bullish">
+          <h3><span>▲</span> Bullish Signals</h3>
+          <ul id="bullishList"></ul>
+        </div>
+        <div class="card signal-card signal-watchout">
+          <h3><span>◆</span> Watchouts</h3>
+          <ul id="watchoutList"></ul>
+        </div>
+        <div class="card signal-card signal-risk">
+          <h3><span>▼</span> Red Flags &amp; Risks</h3>
+          <ul id="riskList"></ul>
+        </div>
+      </section>
+
+      <!-- Price + Moving Averages Chart -->
+      <section class="card chart-card">
+        <div class="chart-header">
+          <div>
+            <h3>Price Action &amp; Moving Averages</h3>
+            <p class="muted">Daily close with 50-DMA &amp; 200-DMA trend overlays</p>
+          </div>
+          <div class="timeframe-group" id="timeframeGroup">
+            <button class="tf-btn" data-period="1m">1M</button>
+            <button class="tf-btn" data-period="3m">3M</button>
+            <button class="tf-btn" data-period="6m">6M</button>
+            <button class="tf-btn active" data-period="1y">1Y</button>
+            <button class="tf-btn" data-period="2y">2Y</button>
+            <button class="tf-btn" data-period="5y">5Y</button>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="priceChart"></canvas>
+        </div>
+      </section>
+
+      <!-- Categorized KPIs -->
+      <section class="kpi-sections">
+        <div class="card kpi-group">
+          <h3>Valuation KPIs</h3>
+          <div id="valuationKpis" class="kpi-grid"></div>
+        </div>
+        <div class="card kpi-group">
+          <h3>Profitability &amp; Growth KPIs</h3>
+          <div id="profitabilityKpis" class="kpi-grid"></div>
+        </div>
+        <div class="card kpi-group">
+          <h3>Financial Health &amp; Risk KPIs</h3>
+          <div id="healthKpis" class="kpi-grid"></div>
+        </div>
+        <div class="card kpi-group">
+          <h3>Technical &amp; Momentum KPIs</h3>
+          <div id="technicalKpis" class="kpi-grid"></div>
+        </div>
+      </section>
+
+      <!-- Business Summary -->
+      <section class="card summary-card">
+        <h3>Company Profile</h3>
+        <p id="companySummary" class="company-summary">—</p>
+      </section>
+    </main>
+
+      <!-- Sticky Gemini AI Stock Assistant Sidebar -->
+      <aside class="card ai-sidebar" aria-label="Gemini Stock Assistant">
+        <div class="sidebar-header">
+          <div class="sidebar-title-row">
+            <span class="ai-badge">✦ Gemini AI</span>
+            <h3>Stock Assistant</h3>
+            <span id="chatQuotaBadge" class="quota-badge">5/5 left</span>
+          </div>
+          <div id="chatStockContext" class="chat-context-pill">Select a stock to begin</div>
+        </div>
+
+        <div class="chat-prompts" id="chatQuickPrompts">
+          <button type="button" class="prompt-chip" data-q="Give me a concise executive summary of this stock.">Quick summary</button>
+          <button type="button" class="prompt-chip" data-q="Is this stock overvalued or attractively priced right now?">Valuation check</button>
+          <button type="button" class="prompt-chip" data-q="What are the biggest risks and red flags?">Key risks</button>
+          <button type="button" class="prompt-chip" data-q="What do the technicals (50-DMA, 200-DMA, RSI) suggest?">Technicals</button>
+        </div>
+
+        <div id="chatMessages" class="chat-messages">
+          <div class="chat-msg assistant">
+            <div class="msg-bubble">Ask me anything about the selected NSE stock—valuation, ROE, debt, RSI, moving averages, or triage signals. I always have its live metrics loaded.</div>
+          </div>
+        </div>
+
+        <form id="chatForm" class="chat-form">
+          <input
+            id="chatInput"
+            type="text"
+            placeholder="Ask about this stock..."
+            autocomplete="off"
+            required
+          />
+          <button id="chatSendBtn" type="submit" class="send-btn">Send</button>
+        </form>
+      </aside>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.env
+backend/data/ip_rate_limits.json
+.DS_Store
